@@ -24,8 +24,8 @@ __sdkman_init_wrapper() {
   # Neither this function nor SDKMAN's initialization may stop the caller's shell
   set +o errexit +o nounset
 
-  # Variables that sdkman-init.sh and `sdk env install` (including a download) assign or unset
-  # without declaring them local, apart from SDKMAN's own names. Declared local here, they
+  # Variables that sdkman-init.sh, `sdk env install` (including a download), and `sdk env` assign
+  # or unset without declaring them local, apart from SDKMAN's own names. Declared local here, they
   # are SDKMAN's while it runs and disappear afterwards, and the caller's variables of the same
   # names are never touched.
   # shellcheck disable=SC2034 # SDKMAN, not this function, uses them
@@ -61,13 +61,20 @@ __sdkman_init_wrapper() {
             *) caller_oldpwd_state="unset" ;;
           esac
         fi
-        # sdk env install reads .sdkmanrc from the current directory
+        # sdk env install and sdk env read .sdkmanrc from the current directory
         builtin cd "$sdkmanrc_dir" || true
-        # Install Java version specified in .sdkmanrc
+        # Install the versions .sdkmanrc pins. This also points each candidate's home (JAVA_HOME)
+        # at its pinned version and swaps an existing candidates/<candidate>/... entry on PATH
+        # for the pinned one, but adds no entry: on a fresh agent PATH has no SDKMAN Java yet.
         sdk env install || true
-        # Re-source to ensure the new Java is on PATH
+        # With a default now in place, sdkman-init.sh adds current/bin for each candidate missing
+        # from PATH; when the pin differs from the default, that includes the default's. sdk env
+        # then swaps those entries for the pinned versions, so the pins come first on PATH.
         # shellcheck source=/dev/null
         source "$HOME/.sdkman/bin/sdkman-init.sh"
+        # sdk env only uses what is installed, so it skips the SDKMAN service health check that
+        # sdk env install already made; for this call only, since sdk reloads the config after.
+        sdkman_healthcheck_enable=false sdk env || true
         builtin cd -L "$caller_dir" || true
         case $caller_oldpwd_state in
           set) OLDPWD=$caller_oldpwd ;;
