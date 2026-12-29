@@ -8,7 +8,14 @@ on:
     tags: [v*]
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint and test the SDKMAN BASH_ENV wrapper
+        run: make test
   build:
+    needs: test
     strategy:
       matrix:
         remoting_tag:
@@ -24,7 +31,7 @@ jobs:
           TAG_NAME: JENKINS_REMOTING_TAG
           IMAGE_NAME: dwolla/jenkins-agent-core
   build-complete:
-    needs: build
+    needs: [test, build]
     runs-on: ubuntu-latest
     steps:
       - run: echo "The build completed successfully"
