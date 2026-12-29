@@ -4,7 +4,8 @@
 # CI sets BASH_ENV to the wrapper, so every non-interactive bash sources it: scripts, `bash -c`,
 # and command substitutions that start bash. The wrapper must put the Java that .sdkmanrc pins on
 # PATH without writing to stdout, changing the caller's shell options or working directory, or
-# leaving its own variables behind.
+# leaving its own variables behind. test/sdkman-init-wrapper-e2e.sh checks the same against the
+# real SDKMAN in the image.
 #
 # Usage: test/sdkman-init-wrapper-test.sh
 # Prints one ok/FAIL line per assertion and exits non-zero if any fail.
